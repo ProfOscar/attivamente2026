@@ -7,7 +7,9 @@
 	<a class="btn btn-primary mb-3" asp-action="Create">Aggiungi</a>
 	<a class="btn btn-primary mb-3" asp-action="ExportUsersXlsx" 
 		asp-route-searchTerm="@ViewBag.searchTerm"
-		asp-route-ruoloFilter="@ViewBag.ruoloFilter">
+		asp-route-ruoloFilter="@ViewBag.ruoloFilter"
+		asp-route-orderBy="@ViewBag.orderBy"
+		asp-route-direction="@ViewBag.direction">
 		Scarica XLSX
 	</a>
 

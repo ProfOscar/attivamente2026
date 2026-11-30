@@ -121,9 +121,7 @@ namespace AttivaMente.Web.Controllers
 
         public IActionResult ExportUsersXlsx(string? searchTerm, int ruoloFilter, string? orderBy, string? direction)
         {
-            var utenti = string.IsNullOrWhiteSpace(searchTerm) && ruoloFilter == 0
-               ? _repoUtenti.GetAll()
-               : _repoUtenti.Search(searchTerm, ruoloFilter, orderBy, direction);
+            var utenti = _repoUtenti.Search(searchTerm, ruoloFilter, orderBy, direction);
             if (utenti == null || utenti.Count == 0) return NotFound();
             byte[] fileBytes = ExcelAutomation.GetUsersXlsxBytes(utenti);
             return File(
