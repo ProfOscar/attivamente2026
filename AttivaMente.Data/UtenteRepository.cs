@@ -60,7 +60,19 @@ namespace AttivaMente.Data
             return null;
         }
 
-        public List<Utente> Search(string? searchTerm, int ruoloFilter, string? orderBy, string? direction)
+        /// <summary>
+        /// Ricerca gli utenti in base ai parametri impostati
+        /// </summary>
+        /// <param name="searchTerm">Cerca il termine in Cognome, Nome, Email e Ruolo (in LIKE con logica OR)</param>
+        /// <param name="ruoloFilter">Permette di filtrare per ruolo</param>
+        /// <param name="orderBy">Campo di ordinamento (per default Cognome e Nome)</param>
+        /// <param name="direction">Ordinamento ascendente o discendente (default ASC)</param>
+        /// <param name="numPage">Numero di pagina richiesta (se -1 restituisce tutti gli utenti)</param>
+        /// <param name="pageSize">Numero utenti per pagina (se -1 restituisce tutti gli utenti)</param>
+        /// <returns></returns>
+        public List<Utente> Search(string? searchTerm, int ruoloFilter,
+            string? orderBy, string? direction,
+            int numPage = -1, int pageSize = -1)
         {
             var utenti = new List<Utente>();
             var pattern = $"%{searchTerm}%";
@@ -75,7 +87,8 @@ namespace AttivaMente.Data
             {
                 query += " AND (u.Nome LIKE @p1 OR u.Cognome LIKE @p1 OR u.Email LIKE @p1 OR r.Nome LIKE @p1)";
             }
-            if (ruoloFilter > 0) {
+            if (ruoloFilter > 0)
+            {
                 query += " AND (u.RuoloId = @p2)";
             }
 
@@ -99,6 +112,13 @@ namespace AttivaMente.Data
             if (sortColumns != "u.Cognome") query += ", u.Cognome ASC";
             if (sortColumns != "u.Nome") query += ", u.Nome ASC";
 
+            // --- paginazione ---
+            if (numPage > -1 && pageSize > -1)
+            {
+                int offset = (numPage - 1) * pageSize;
+                query += $" OFFSET {offset} ROWS FETCH NEXT {pageSize} ROWS ONLY";
+            }
+
             using var reader = _db.ExecuteReader(query, pattern, ruoloFilter);
             while (reader.Read())
             {
@@ -108,6 +128,26 @@ namespace AttivaMente.Data
             return utenti;
         }
 
+        public int Count(string? searchTerm, int ruoloFilter)
+        {
+            var pattern = $"%{searchTerm}%";
+
+            string query = @"SELECT COUNT(*) FROM UTENTI
+                             WHERE (1=1)";
+
+            // --- ricerca e filtri ---
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                query += " AND (u.Nome LIKE @p1 OR u.Cognome LIKE @p1 OR u.Email LIKE @p1 OR r.Nome LIKE @p1)";
+            }
+            if (ruoloFilter > 0)
+            {
+                query += " AND (u.RuoloId = @p2)";
+            }
+
+            int utentiCount = (int) _db.ExecuteScalar(query, pattern, ruoloFilter);
+            return utentiCount;
+        }
 
         public bool Add(Utente u)
         {

@@ -25,15 +25,29 @@ namespace AttivaMente.Web.Controllers
             _templatePath = config["DocxTemplatePath"]!;
         }
 
-        public IActionResult Index(string? searchTerm, int ruoloFilter, string? orderBy, string? direction)
+        public IActionResult Index(string? searchTerm, int ruoloFilter,
+            string? orderBy, string? direction,
+            int numPage = 1, int pageSize = 50)
         {
             ViewBag.subTitle = "- Utenti";
             ViewBag.slRuoli = _slRuoli;
+
             ViewBag.searchTerm = searchTerm;
             ViewBag.ruoloFilter = ruoloFilter;
             ViewBag.orderBy = orderBy;
             ViewBag.direction = direction;
-            var utenti = _repoUtenti.Search(searchTerm, ruoloFilter, orderBy, direction);
+
+            if (numPage < 1) numPage = -1;
+            int totRows = _repoUtenti.Count(searchTerm, ruoloFilter);
+            int totalPages = (int)Math.Ceiling(totRows / (double)pageSize);
+            if (numPage > totalPages) numPage = totalPages;
+            ViewBag.numPage = numPage;
+            ViewBag.pageSize = pageSize;
+            ViewBag.totalPages = totalPages;
+
+            var utenti = _repoUtenti.Search(searchTerm, ruoloFilter,
+                orderBy, direction,
+                numPage, pageSize);
             return View(utenti);
         }
 
@@ -72,12 +86,13 @@ namespace AttivaMente.Web.Controllers
             return View(utente);
         }
 
-        public IActionResult Delete(int id) {
+        public IActionResult Delete(int id)
+        {
             var utente = _repoUtenti.GetById(id);
             if (utente == null) return NotFound();
             return View(utente);
         }
-        
+
         [HttpPost]
         public ActionResult DeleteConfirmed(int id)
         {
@@ -108,7 +123,8 @@ namespace AttivaMente.Web.Controllers
             return View(utente);
         }
 
-        public IActionResult ExportUserDocx(int id) {
+        public IActionResult ExportUserDocx(int id)
+        {
             var utente = _repoUtenti.GetById(id);
             if (utente == null) return NotFound();
             byte[] fileBytes = WordAutomation.GetSingleUserDocxBytes(utente, _templatePath);
